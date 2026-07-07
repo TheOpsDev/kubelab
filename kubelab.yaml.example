@@ -1,0 +1,70 @@
+# kubelab.yaml - Application configuration for ArgoCD deployments
+#
+# Define Helm charts and applications to deploy to each cluster.
+# Use 'kubelab apps apply' to deploy all applications.
+#
+# Supported fields for each application:
+#   name:            (required) Unique name for the application
+#   repo:            Helm chart repository URL (required for remote charts)
+#   chart:           Helm chart name (required when using repo)
+#   path:            Local path to chart (uses local OCI registry)
+#   version:         Chart version (default: latest)
+#   namespace:       Target namespace (default: default)
+#   createNamespace: Create namespace if it doesn't exist (default: false)
+#   values:          Inline Helm values
+#   valuesFiles:     List of values files to use
+#
+# Local Chart Development:
+#   When using 'path:', the chart is automatically:
+#   1. Packaged with version format: 0.1.0-git-{YYMMDDHHmmss}
+#   2. Pushed to the local OCI registry
+#   3. Deployed via ArgoCD using oci:// reference
+#
+#   Prerequisites for local charts:
+#   - Run 'kubelab registry deploy' to deploy the OCI registry
+#   - Run 'kubelab registry forward --background' to enable port-forwarding
+
+clusters:
+  # Management cluster - platform tools
+  mgmt-cluster:
+    - name: crossplane
+      repo: https://charts.crossplane.io/stable
+      chart: crossplane
+      version: "1.14.0"
+      namespace: crossplane-system
+      createNamespace: true
+
+    - name: external-secrets
+      repo: https://charts.external-secrets.io
+      chart: external-secrets
+      version: "0.9.0"
+      namespace: external-secrets
+      createNamespace: true
+
+  # Workload cluster - application deployments
+  workload-cluster:
+    - name: keda
+      repo: https://kedacore.github.io/charts
+      chart: keda
+      version: "2.12.0"
+      namespace: keda
+      createNamespace: true
+
+    - name: metrics-server
+      repo: https://kubernetes-sigs.github.io/metrics-server
+      chart: metrics-server
+      version: "3.11.0"
+      namespace: kube-system
+      values:
+        args:
+          - --kubelet-insecure-tls
+
+    # Example: Local chart from repository
+    # - name: my-app
+    #   path: ./charts/my-app
+    #   namespace: my-app
+    #   createNamespace: true
+    #   values:
+    #     replicaCount: 2
+    #     image:
+    #       tag: latest
